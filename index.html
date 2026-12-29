@@ -1,0 +1,83 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shadowstrick</title>
+
+<style>
+body {
+    margin: 0;
+    overflow: hidden;
+    background: black;
+    font-family: Arial;
+}
+
+canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: -1;
+}
+
+h1 {
+    color: #00ff41;
+    text-align: center;
+    margin-top: 45vh;
+    font-size: 28px;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="matrix"></canvas>
+<h1>hello shadowstrick</h1>
+
+<script>
+const canvas = document.getElementById("matrix");
+const ctx = canvas.getContext("2d");
+
+function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+
+resize();
+
+const letters = "01ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const size = 16;
+let columns = Math.floor(canvas.width / size);
+let drops = Array(columns).fill(1);
+
+function draw() {
+    ctx.fillStyle = "rgba(0, 0, 0, 0.08)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#00ff41";
+    ctx.font = size + "px monospace";
+
+    for (let i = 0; i < drops.length; i++) {
+        const letter = letters[Math.floor(Math.random() * letters.length)];
+
+        ctx.fillText(letter, i * size, drops[i] * size);
+
+        if (drops[i] * size > canvas.height && Math.random() > 0.975) {
+            drops[i] = 0;
+        }
+
+        drops[i]++;
+    }
+}
+
+setInterval(draw, 40);
+
+window.addEventListener("resize", () => {
+    resize();
+    columns = Math.floor(canvas.width / size);
+    drops = Array(columns).fill(1);
+});
+</script>
+
+</body>
+</html>
