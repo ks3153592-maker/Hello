@@ -1,83 +1,359 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Shadowstrick</title>
+<title>Shadow Mart</title>
 
 <style>
+* {
+    box-sizing: border-box;
+}
+
 body {
     margin: 0;
-    overflow: hidden;
-    background: black;
-    font-family: Arial;
+    font-family: Arial, sans-serif;
+    background: #f3f4f6;
+    color: #222;
 }
 
-canvas {
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: -1;
+header {
+    background: #232f3e;
+    color: white;
+    padding: 15px;
 }
 
-h1 {
-    color: #00ff41;
+.logo {
+    font-size: 26px;
+    font-weight: bold;
+}
+
+.search {
+    display: flex;
+    margin-top: 12px;
+}
+
+.search input {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 5px 0 0 5px;
+    font-size: 15px;
+}
+
+.search button {
+    padding: 12px;
+    border: none;
+    background: #febd69;
+    border-radius: 0 5px 5px 0;
+}
+
+nav {
+    display: flex;
+    justify-content: space-around;
+    background: #37475a;
+    padding: 12px;
+}
+
+nav button {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 14px;
+}
+
+.container {
+    padding: 15px;
+}
+
+.banner {
+    background: #dce8f3;
+    padding: 25px 15px;
     text-align: center;
-    margin-top: 45vh;
-    font-size: 28px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+.banner h2 {
+    margin: 5px;
+}
+
+.categories {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    margin-bottom: 20px;
+}
+
+.categories button {
+    padding: 10px 15px;
+    border: 1px solid #ccc;
+    border-radius: 20px;
+    background: white;
+    white-space: nowrap;
+}
+
+.categories button.active {
+    background: #232f3e;
+    color: white;
+}
+
+.products {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.card {
+    background: white;
+    padding: 12px;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.product-icon {
+    font-size: 55px;
+    padding: 15px;
+    background: #f5f5f5;
+    border-radius: 8px;
+}
+
+.card h3 {
+    font-size: 15px;
+}
+
+.price {
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.card button, .checkout {
+    background: #ffd814;
+    border: none;
+    padding: 10px;
+    border-radius: 20px;
+    width: 100%;
+    margin-top: 8px;
+}
+
+.cart-item {
+    background: white;
+    padding: 12px;
+    margin: 10px 0;
+    border-radius: 8px;
+}
+
+.cart-item button {
+    padding: 5px 10px;
+    margin: 3px;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    background: #232f3e;
+    color: white;
+    margin-top: 25px;
 }
 </style>
 </head>
 
 <body>
 
-<canvas id="matrix"></canvas>
-<h1>hello shadowstrick</h1>
+<header>
+    <div class="logo">🛒 SHADOW MART</div>
+    <div>Your Online Shopping Store</div>
+
+    <div class="search">
+        <input id="search" placeholder="Search products...">
+        <button onclick="showProducts()">Search</button>
+    </div>
+</header>
+
+<nav>
+    <button onclick="showHome()">Home</button>
+    <button onclick="showProducts()">Products</button>
+    <button onclick="showCart()">🛒 Cart (<span id="count">0</span>)</button>
+</nav>
+
+<main class="container" id="main">
+
+    <div class="banner">
+        <h2>Welcome to Shadow Mart!</h2>
+        <p>Everything you need in one place.</p>
+    </div>
+
+    <h3>Categories</h3>
+
+    <div class="categories">
+        <button class="active" onclick="filter('All',this)">All</button>
+        <button onclick="filter('Electronics',this)">Electronics</button>
+        <button onclick="filter('Gaming',this)">Gaming</button>
+        <button onclick="filter('Fashion',this)">Fashion</button>
+    </div>
+
+    <h3>Popular Products</h3>
+
+    <div class="products" id="products"></div>
+
+</main>
+
+<footer>
+    <h3>SHADOW MART</h3>
+    <p>Demo Shopping Website</p>
+    <p>Created by Shadowstrick</p>
+</footer>
 
 <script>
-const canvas = document.getElementById("matrix");
-const ctx = canvas.getContext("2d");
 
-function resize() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+const items = [
+ {id:1,name:"Smart Watch",price:1499,cat:"Electronics",icon:"⌚"},
+ {id:2,name:"Headphones",price:999,cat:"Gaming",icon:"🎧"},
+ {id:3,name:"Gaming Mouse",price:499,cat:"Gaming",icon:"🖱️"},
+ {id:4,name:"Keyboard",price:799,cat:"Gaming",icon:"⌨️"},
+ {id:5,name:"Smartphone",price:12999,cat:"Electronics",icon:"📱"},
+ {id:6,name:"Shoes",price:1499,cat:"Fashion",icon:"👟"},
+ {id:7,name:"Backpack",price:899,cat:"Fashion",icon:"🎒"},
+ {id:8,name:"Speaker",price:1299,cat:"Electronics",icon:"🔊"}
+];
+
+let cart = [];
+let currentCategory = "All";
+
+function showProducts() {
+    const query = document.getElementById("search").value.toLowerCase();
+
+    const filtered = items.filter(item =>
+        (currentCategory === "All" || item.cat === currentCategory) &&
+        item.name.toLowerCase().includes(query)
+    );
+
+    document.getElementById("main").innerHTML = `
+        <h2>Our Products</h2>
+        <div class="products" id="products"></div>
+    `;
+
+    document.getElementById("products").innerHTML =
+        filtered.map(item => `
+        <div class="card">
+            <div class="product-icon">${item.icon}</div>
+            <h3>${item.name}</h3>
+            <div class="price">₹${item.price.toLocaleString("en-IN")}</div>
+            <button onclick="addCart(${item.id})">Add to Cart</button>
+        </div>
+        `).join("") || "<p>No products found.</p>";
 }
 
-resize();
+function showHome() {
+    currentCategory = "All";
+    document.getElementById("main").innerHTML = `
+        <div class="banner">
+            <h2>Welcome to Shadow Mart!</h2>
+            <p>Everything you need in one place.</p>
+        </div>
+        <h3>Popular Products</h3>
+        <div class="products" id="products"></div>
+    `;
+    renderCards(items);
+}
 
-const letters = "01ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-const size = 16;
-let columns = Math.floor(canvas.width / size);
-let drops = Array(columns).fill(1);
+function renderCards(list) {
+    document.getElementById("products").innerHTML =
+        list.map(item => `
+        <div class="card">
+            <div class="product-icon">${item.icon}</div>
+            <h3>${item.name}</h3>
+            <div class="price">₹${item.price.toLocaleString("en-IN")}</div>
+            <button onclick="addCart(${item.id})">Add to Cart</button>
+        </div>
+        `).join("");
+}
 
-function draw() {
-    ctx.fillStyle = "rgba(0, 0, 0, 0.08)";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+function filter(category, btn) {
+    currentCategory = category;
+    document.querySelectorAll(".categories button")
+        .forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    showProducts();
+}
 
-    ctx.fillStyle = "#00ff41";
-    ctx.font = size + "px monospace";
+function addCart(id) {
+    const product = items.find(item => item.id === id);
+    const existing = cart.find(item => item.id === id);
 
-    for (let i = 0; i < drops.length; i++) {
-        const letter = letters[Math.floor(Math.random() * letters.length)];
-
-        ctx.fillText(letter, i * size, drops[i] * size);
-
-        if (drops[i] * size > canvas.height && Math.random() > 0.975) {
-            drops[i] = 0;
-        }
-
-        drops[i]++;
+    if (existing) {
+        existing.qty++;
+    } else {
+        cart.push({...product, qty:1});
     }
+
+    updateCount();
+    alert(product.name + " added to cart!");
 }
 
-setInterval(draw, 40);
+function updateCount() {
+    document.getElementById("count").innerText =
+        cart.reduce((sum,item) => sum + item.qty, 0);
+}
 
-window.addEventListener("resize", () => {
-    resize();
-    columns = Math.floor(canvas.width / size);
-    drops = Array(columns).fill(1);
-});
+function showCart() {
+    let total = cart.reduce(
+        (sum,item) => sum + item.price * item.qty, 0
+    );
+
+    document.getElementById("main").innerHTML = `
+        <h2>🛒 Your Shopping Cart</h2>
+        <div id="cartItems"></div>
+        <h3 id="total">Total: ₹${total.toLocaleString("en-IN")}</h3>
+        <button class="checkout" onclick="checkout()">Demo Checkout</button>
+    `;
+
+    document.getElementById("cartItems").innerHTML =
+        cart.length ? cart.map(item => `
+        <div class="cart-item">
+            <b>${item.icon} ${item.name}</b>
+            <p>₹${item.price.toLocaleString("en-IN")}</p>
+            <button onclick="changeQty(${item.id},-1)">−</button>
+            ${item.qty}
+            <button onclick="changeQty(${item.id},1)">+</button>
+            <button onclick="removeItem(${item.id})">Remove</button>
+        </div>
+        `).join("") : "<p>Your cart is empty!</p>";
+}
+
+function changeQty(id,amount) {
+    const item = cart.find(x => x.id === id);
+    if (!item) return;
+
+    item.qty += amount;
+
+    if (item.qty <= 0) {
+        cart = cart.filter(x => x.id !== id);
+    }
+
+    updateCount();
+    showCart();
+}
+
+function removeItem(id) {
+    cart = cart.filter(x => x.id !== id);
+    updateCount();
+    showCart();
+}
+
+function checkout() {
+    if (cart.length === 0) {
+        alert("Your cart is empty!");
+        return;
+    }
+
+    alert("This is a demo website. No real order or payment was made!");
+}
+
+showHome();
+
 </script>
-
 </body>
 </html>
+
